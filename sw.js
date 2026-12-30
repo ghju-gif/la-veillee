@@ -1,4 +1,4 @@
-const C='veillee-1798650372239',F=['./','enquete.html','glas.html','manifest.webmanifest','icone-192.png','couv-enquete.jpg','couv-glas.jpg'];
+const C='veillee-1798662318462',F=['./','enquete.html','glas.html','manifest.webmanifest','icone-192.png','couv-enquete.jpg','couv-glas.jpg'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('veillee-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;e.respondWith(fetch(e.request).then(r=>{if(r.ok&&!r.redirected){const k=r.clone();caches.open(C).then(c=>c.put(e.request,k))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||caches.match('./'))))});

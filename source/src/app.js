@@ -59,7 +59,7 @@ function host(S){
    if(a.t==='heal'&&p.item==='dictame'&&!p.itemUsed&&!p.dead&&!(S.act&&S.act.k==='fight'&&!S.act.done)){const t=S.players[a.to];if(t&&!t.dead){p.itemUsed=true;heal(t,10)}}
    if(a.t==='ready'&&S.phase==='lobby'){S.ready=S.ready||{};S.ready[p.id]=a.v?1:0}
    if(S.auto){if(a.t==='pause')S.paused=!S.paused;if(a.t==='skip'&&S.dir){S.dir.skip=1;S.say={n:((S.say&&S.say.n)||0)+1,t:''}}
-    if(a.t==='skiptuto'&&S.scene==='tuto'){S.goto=null;S.dir={i:0,s:0,at:Date.now()};S.cd=null;goScene(S,'planque')}}
+    if(a.t==='skiptuto'&&(S.scene==='tuto'||S.scene==='intro')){S.goto=null;S.dir={i:0,s:0,at:Date.now()};S.cd=null;goScene(S,'planque')}}
    if((a.t==='yes'||a.t==='no')&&S.act&&S.act.k==='vol'&&!p.dead){delete S.act.yes[p.id];delete S.act.no[p.id];S.act[a.t][p.id]=1}
    if(a.t==='ask'&&a.x){S.asks.push({id:rid(),n:p.name,p:p.id,x:String(a.x).slice(0,240)});if(S.asks.length>20)S.asks.shift()}
   }
@@ -87,7 +87,7 @@ function host(S){
  }
  function mainHtml(){
   if(S.auto)return `<h2>Narrateur automatique</h2><p class="brief">${S.paused?'La partie est en pause.':S.phase==='lobby'?'La partie commence quand tous les joueurs ont touché « Prêt à jouer ».':'Le jeu avance seul. Les joueurs peuvent aussi mettre en pause depuis leur téléphone.'}</p><p>Lien des joueurs : <a href="${esc(link)}">${esc(link)}</a></p><div class="col">${btn('amenu','','Revenir à l\'écran télé','pri')}${btn('apause','',S.paused?'Reprendre':'Mettre en pause')}${btn('askip','','Passer le texte en cours')}${btn('takeover','','Devenir maître du jeu')}</div>`;
-  if(S.phase==='lobby')return `<h2>Réunissez la table</h2>${location.protocol==='file:'?'<p class="warn">Ce fichier est ouvert depuis votre ordinateur : les téléphones ne peuvent pas l\'atteindre. Mettez-le d\'abord en ligne, puis ouvrez son adresse https ici.</p>':''}<ol class="steps"><li>Ouvrez l'écran télé, glissez la fenêtre sur la télé, puis cliquez dessus pour activer le son et le plein écran.</li><li>Les joueurs scannent le code affiché, ou reçoivent ce lien :<br><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)}</a></li><li>Chacun crée son personnage. Comptez dix minutes.</li></ol><p>${S.order.length<4?`Le jeu est équilibré pour quatre joueurs ou plus. Il en manque ${4-S.order.length}.`:'Tout le monde est là ? La nuit peut commencer.'}</p><div class="row wrap">${btn('tuto','','Commencer par l\'entraînement (8 min)','pri big',!S.order.length)}${btn('begin','','Aller directement à l\'histoire','big',!S.order.length)}</div>`;
+  if(S.phase==='lobby')return `<h2>Réunissez la table</h2>${location.protocol==='file:'?'<p class="warn">Ce fichier est ouvert depuis votre ordinateur : les téléphones ne peuvent pas l\'atteindre. Mettez-le d\'abord en ligne, puis ouvrez son adresse https ici.</p>':''}<ol class="steps"><li>Ouvrez l'écran télé, glissez la fenêtre sur la télé, puis cliquez dessus pour activer le son et le plein écran.</li><li>Les joueurs scannent le code affiché, ou reçoivent ce lien :<br><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)}</a></li><li>Chacun crée son personnage. Comptez dix minutes.</li></ol><p>${S.order.length<4?`Le jeu est équilibré pour quatre joueurs ou plus. Il en manque ${4-S.order.length}.`:'Tout le monde est là ? La nuit peut commencer.'}</p><div class="row wrap">${btn('intro','','Commencer par la présentation (5 min)','pri big',!S.order.length)}${btn('tuto','','Passer à l\'entraînement (8 min)','big',!S.order.length)}${btn('begin','','Aller directement à l\'histoire','big',!S.order.length)}</div>`;
   if(S.phase==='end'){const pg=endPages(S);return `<h2>Fin : ${fr(ENDINGS[S.end].title)}</h2>${pg.map((t,i)=>`<div class="read ${S.tv.end===i+1?'now':S.tv.end>i+1?'was':''}"><p>${t==='*'?'<em>Le bilan : les survivants, les morts, les exploits.</em>':fr(t)}</p>${btn('epage',i+1,'Afficher','sm')}</div>`).join('')}`}
   const sc=sceneOf(S.scene);let h='';
   if(pend)h+=picker();
@@ -110,7 +110,7 @@ function host(S){
   undo:()=>{if(!hist.length)return toast('Rien à annuler.');const v=S.v,asks=S.asks;S=JSON.parse(hist.pop());S.v=v;S.asks=asks;pend=null;push();toast('Action annulée.')},
   begin:()=>op(()=>goScene(S,'planque')),
   next:x=>op(()=>{pend=null;S.goto=null;goScene(S,x)}),jump:x=>op(()=>{pend=null;S.goto=null;goScene(S,x)}),
-  read:i=>op(()=>{const r=sceneOf(S.scene).read[i];show(S,r[1],r[0],{rd:S.scene+i});if(S.voice)say(S,r[1],r[0]);S.reads[S.scene+i]=1}),
+  read:i=>op(()=>{const r=sceneOf(S.scene).read[i];show(S,r[1],r[0],{rd:S.scene+i,c3:r[2]});if(S.voice)say(S,r[1],r[0]);S.reads[S.scene+i]=1}),
   names:x=>op(()=>show(S,'','',{names:x})),
   act:id=>{const a=findAct(S,id);
    if(a.k==='test'){if(a.who==='tous')op(()=>startTest(S,a,living(S).map(p=>p.id)));else{pend=a;sel=new Set();render()}}
@@ -138,7 +138,7 @@ function host(S){
   apause:()=>{S.paused=!S.paused;push()},askip:()=>{if(S.dir)S.dir.skip=1;say(S,'');push()},
   amenu:()=>{$('#ov').classList.toggle('mini')},
   takeover:()=>{if(!confirm('Un joueur devient maître et continue la partie à la main. Continuer ?'))return;S.auto=0;S.paused=0;S.cd=null;if(S.act&&S.act.k==='vol')S.act=null;S.dir=null;$('#ov')?.remove();push()},
-  tuto:()=>op(()=>goScene(S,'tuto'))});
+  intro:()=>op(()=>goScene(S,'intro')),tuto:()=>op(()=>goScene(S,'tuto'))});
  if(S.auto){const o=document.createElement('div');o.id='ov';o.innerHTML=`<iframe src="${esc(baseUrl())}#tv-${S.code}" allow="fullscreen; autoplay; screen-wake-lock" title="Écran télé"></iframe><button type="button" data-a="amenu" class="b sm">Menu</button>`;document.body.append(o);
   S.dir&&(S.dir.seen=Date.now());setInterval(()=>{if(S.auto&&director(S,Date.now()))push()},400)}
  render();store.set('glas-host',S);window.__S=()=>S;
@@ -171,8 +171,8 @@ function tv(code){
   if(a&&a.k==='fight'&&a.ev!==evN&&a.events.length&&!force){const first=key==='';evN=a.ev;if(!first){key='f'+a.id+a.ev;put('#tt','');return replay(a)}}
   if(!a||a.k!=='fight')evN=0;
   setDoom(S.phase==='lobby'?0:S.doom);party();
-  document.body.classList.toggle('lob',S.phase==='lobby');
-  const sc=S.scene&&sceneOf(S.scene);put('#tt',S.phase==='play'&&!S.tv.title?`${fr(sc.title)}`:'');
+  document.body.classList.toggle('lob',S.phase==='lobby');document.body.classList.toggle('pres',S.phase==='play'&&S.scene==='intro');
+  const sc=S.scene&&sceneOf(S.scene);put('#tt',S.phase==='play'&&!S.tv.title?`${fr(sc.title)}<small>${fr(OBJ[sc.id]||'')}</small>`:'');
   let h='',k='';
   if(S.phase==='lobby'){const u=baseUrl()+'#j-'+S.code,qr=qrcode(0,'M');qr.addData(u);qr.make();k='lobby';
    h=`<div class="lb"><div><h1>Le Glas de<br>Hollowmere</h1><p>${S.netko&&!S.net?'<b class="bad">Pas de connexion internet au jeu : essayez un autre réseau, par exemple un partage 4G ou 5G.</b>':'Scannez avec l\'appareil photo du téléphone, ou ouvrez le site et saisissez le code'}</p><div class="cde">${esc(S.code)}</div></div><div class="qr">${qr.createSvgTag({cellSize:4,margin:2,scalable:true})}</div><ul>${S.order.map(i=>{const p=S.players[i];return `<li style="--h:${HOUSES[p.house].c}">${esc(p.name)}<small>${S.auto&&S.ready&&S.ready[i]?'prêt':HOUSES[p.house].n}</small></li>`}).join('')||'<li class="wait">Les chaises sont vides...</li>'}</ul></div>`}
@@ -188,6 +188,7 @@ function tv(code){
   }else{const t=S.tv;k='x'+t.n;
    if(t.title)h=`<div class="ti"><p>${fr(sc.place)}</p><h1>${fr(sc.title)}</h1></div>`;
    else if(t.names)h=`<div class="nm ${t.names}">${S.order.map((i,j)=>`<span style="animation-delay:${j*.9+.6}s">${esc(S.players[i].name)}${t.names==='stele'?'<small>1979</small>':''}</span>`).join('')}</div>`;
+   else if(t.c3)h=`<div class="in3"><p class="go">${fr(t.text)}</p><div class="${t.c3!=='eq'&&t.c3.length>3?'many':''}">${t.c3==='eq'?S.order.map((i,n)=>`<p style="--h:${HOUSES[S.players[i].house].c};animation-delay:${n*.35}s"><b>${esc(S.players[i].name)}</b>${HOUSES[S.players[i].house].n}${S.players[i].trait?'. '+esc(S.players[i].trait):''}</p>`).join(''):t.c3.map((c,n)=>`<p style="animation-delay:${n*.5+.4}s"><b>${fr(c[0])}</b>${fr(c[1])}</p>`).join('')}</div></div>`;
    else if(t.text)h=`<div class="st">${t.who?`<h3>${fr(t.who)}</h3>`:''}<p>${fr(t.text)}</p></div>`}
   const ch=put('#ts',h);if(ch)fit(k+(a?a.done:''));if(ch&&k!==key){$('#ts').animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:900,easing:'ease-out'})}
   if(ch&&a&&a.k==='test'&&k===key)Snd.play('dice');key=k;
@@ -243,7 +244,7 @@ function player(code){
   rand:()=>{const st={courage:0,ruse:0,savoir:0,volonte:0};for(let i=0;i<POINTS;){const k=pick(Object.keys(st));if(st[k]<3){st[k]++;i++}}const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);const u=S?S.order.map(i=>S.players[i].name):[];
    c={name:pick(NAMES.filter(n=>!u.includes(n))),trait:pick(TRAITS),house:pick(Object.keys(HOUSES)),wood:pick(Object.keys(WOODS)),core:pick(Object.keys(CORES)),stats:st,spells:sh(Object.keys(SPELLS).filter(s=>!SPELLS[s].base)).slice(0,3),item:pick(Object.keys(ITEMS)),fear:pick(Object.keys(FEARS))};store.set('glas-char',c);draw();toast('Tout reste modifiable aux étapes suivantes.')},
   arch:k=>{grab();const {n,d,...v}=ARCH[k];c={...c,...clone(v),arch:k};if(!c.name){const u=S?S.order.map(i=>S.players[i].name):[];c.name=pick(NAMES.filter(n=>!u.includes(n)))}store.set('glas-char',c);draw();toast('Profil '+n+' choisi.')},
-  ready:v=>cl.act({t:'ready',v:v==='1'}),pause:()=>cl.act({t:'pause'}),skip:()=>cl.act({t:'skip'}),skiptuto:()=>{if(confirm('Passer l\'entraînement pour tout le groupe ?'))cl.act({t:'skiptuto'})},yes:()=>cl.act({t:'yes'}),no:()=>cl.act({t:'no'}),
+  ready:v=>cl.act({t:'ready',v:v==='1'}),pause:()=>cl.act({t:'pause'}),skip:()=>cl.act({t:'skip'}),skiptuto:()=>{if(confirm('Passer la présentation et l\'entraînement pour tout le groupe ?'))cl.act({t:'skiptuto'})},yes:()=>cl.act({t:'yes'}),no:()=>cl.act({t:'no'}),
   join:()=>{grab();const b=bad();if(b){draw();return toast(b)}sent=true;draw();cl.act({t:'join',c},e=>{sent=false;if(e)toast(e);else edit=false;draw()})},
   edit:()=>{edit=true;step=0;draw()},
   roll:()=>{rollAt=Date.now();navigator.vibrate?.(30);cl.act({t:'roll'});draw()},
@@ -276,6 +277,7 @@ function player(code){
    if(p.dead)return `<div class="card act"><h2>Que fait votre fantôme ?</h2><button type="button" class="op" data-a="spell" data-x="hanter"><b>Hanter un ennemi</b><span>Il aura -4 à sa prochaine attaque.</span></button><button type="button" class="op" data-a="spell" data-x="murmure"><b>Murmurer à un vivant</b><span>Il aura +3 pour toucher ce round.</span></button></div>`;
    return `<div class="card act"><h2>Round ${a.round} : votre action</h2><p class="tip">${p.hp<=6?'Vous êtes en danger : pensez à Protego ou à un soin.':a.round===1?'Touchez un sort, puis sa cible. Le nombre à côté du sort s\'ajoute au dé.':'Visez à plusieurs le même ennemi pour le faire tomber avant sa riposte.'}</p>${mySpells(p).map(k=>`<button type="button" class="op ${SPELLS[k].dark?'dark':''}" data-a="spell" data-x="${k}"><b>${SPELLS[k].n}${SPELLS[k].st&&SPELLS[k].kind==='atk'?` <small>+${statOf(p,SPELLS[k].st)}</small>`:''}</b><span>${fr(SPELLS[k].d)}</span></button>`).join('')}${!p.itemUsed&&(p.item==='dictame'||p.item==='poudre')?`<button type="button" class="op" data-a="spell" data-x="!${p.item}"><b>${ITEMS[p.item].n}</b><span>${fr(ITEMS[p.item].d)}</span></button>`:''}</div>`}
   if(sp==='heal'&&!p.dead&&!p.itemUsed)return `<div class="card act"><h2>Dictame : sur qui ?</h2>${living(S).map(q=>`<button type="button" class="op tg" data-a="healto" data-x="${q.id}"><b>${q.id===pid?'Vous':esc(q.name)}</b><span>${q.hp} / ${q.max} PV</span>${hpBar(q.hp,q.max)}</button>`).join('')}${btn('cancel','','Fermer')}</div>`;
+  if(S.tv.c3)return `<div class="card act"><p>${fr(S.tv.text)}</p>${S.tv.c3==='eq'?S.order.map(i=>`<p class="ic3" style="--h:${HOUSES[S.players[i].house].c}"><b>${esc(S.players[i].name)}${i===pid?' (vous)':''}</b>${esc(S.players[i].trait||HOUSES[S.players[i].house].n)}</p>`).join(''):S.tv.c3.map(c=>`<p class="ic3"><b>${fr(c[0])}</b>${fr(c[1])}</p>`).join('')}</div>`;
   return pre+`<div class="card quiet"><p>${p.dead?'Vous flottez parmi les vivants. Parlez-leur : ils vous entendent à moitié.':'Écoutez, regardez la télé, parlez entre vous.'}</p></div>`}
  H.spell_=()=>{sp='';draw()};
  let actKey='';
@@ -288,8 +290,8 @@ function player(code){
   edit=false;
   put('#ph',`<div class="ph ${p.dead?'dead':''}" style="--h:${HOUSES[p.house].c}"><div><b>${esc(p.name)}</b><span>${p.dead?'Fantôme':`${p.hp} / ${p.max} PV`}</span></div>${hpBar(p.hp,p.max)}<div class="mc" aria-label="Glas ${S.doom} sur 13">${[...Array(13)].map((_,i)=>`<i class="${i>=S.doom?'on':''}"></i>`).join('')}</div></div>`);
   put('#pm',prompt_(p));
-  put('#pc',S.phase==='lobby'?'':`<div class="row wrap ctl">${S.auto&&S.phase==='play'?btn('pause','',S.paused?'Reprendre':'Pause',S.paused?'pri sm':'sm')+((!S.act||S.act.done)?btn('skip','','Passer le texte','sm'):'')+(S.scene==='tuto'?btn('skiptuto','','Passer l\'entraînement','sm'):''):''}${btn('help','','Mode d\'emploi','sm')}</div>`);
-  put('#ps',`<details class="sh" ${S.phase==='lobby'?'open':''}><summary>Ma fiche</summary>${p.trait?`<p><em>${esc(p.trait)}</em></p>`:''}<div class="g4">${Object.keys(STATS).map(k=>`<div><strong>${statOf(p,k)}</strong>${STATS[k].n}</div>`).join('')}</div><p><b>Chance</b> : ${p.luck}. Relance un jet raté.</p><p><b>${HOUSES[p.house].n}, ${HOUSES[p.house].p.toLowerCase()}</b> : ${fr(HOUSES[p.house].d)}</p><p><b>${ITEMS[p.item].n}</b>${p.itemUsed?' (utilisé)':''} : ${fr(ITEMS[p.item].d)}</p>${p.item==='dictame'&&!p.itemUsed&&!p.dead&&S.phase==='play'&&!(S.act&&S.act.k==='fight'&&!S.act.done)?btn('healopen','','Utiliser le dictame'):''}<h3>Sortilèges</h3>${mySpells(p).map(k=>`<p><b>${SPELLS[k].n}</b> : ${fr(SPELLS[k].d)}</p>`).join('')}</details>`);
+  put('#pc',S.phase==='lobby'?'':`<div class="row wrap ctl">${S.auto&&S.phase==='play'?btn('pause','',S.paused?'Reprendre':'Pause',S.paused?'pri sm':'sm')+((!S.act||S.act.done)?btn('skip','','Passer le texte','sm'):'')+(S.scene==='tuto'||S.scene==='intro'?btn('skiptuto','','Aller à l\'histoire','sm'):''):''}${btn('help','','Mode d\'emploi','sm')}</div>`);
+  put('#ps',`${S.phase==='play'?`<details class="sh"><summary>L'histoire jusqu'ici</summary><p class="ic3"><b>Votre but</b>Faire taire la cloche de Hollowmere avant le treizième coup.</p><p class="ic3"><b>En ce moment</b>${fr(OBJ[S.scene]||'')}</p>${(S.path||[]).filter(i=>FAIT[i]&&i!==S.scene).map(i=>`<p>${fr(FAIT[i])}</p>`).join('')}<details><summary>Qui est qui ?</summary>${sceneOf('intro').read[3][2].map(c=>`<p class="ic3"><b>${fr(c[0])}</b>${fr(c[1])}</p>`).join('')}</details></details>`:''}<details class="sh" ${S.phase==='lobby'?'open':''}><summary>Ma fiche</summary>${p.trait?`<p><em>${esc(p.trait)}</em></p>`:''}<div class="g4">${Object.keys(STATS).map(k=>`<div><strong>${statOf(p,k)}</strong>${STATS[k].n}</div>`).join('')}</div><p><b>Chance</b> : ${p.luck}. Relance un jet raté.</p><p><b>${HOUSES[p.house].n}, ${HOUSES[p.house].p.toLowerCase()}</b> : ${fr(HOUSES[p.house].d)}</p><p><b>${ITEMS[p.item].n}</b>${p.itemUsed?' (utilisé)':''} : ${fr(ITEMS[p.item].d)}</p>${p.item==='dictame'&&!p.itemUsed&&!p.dead&&S.phase==='play'&&!(S.act&&S.act.k==='fight'&&!S.act.done)?btn('healopen','','Utiliser le dictame'):''}<h3>Sortilèges</h3>${mySpells(p).map(k=>`<p><b>${SPELLS[k].n}</b> : ${fr(SPELLS[k].d)}</p>`).join('')}</details>`);
  }
  draw();awake();window.__pl={get S(){return S},pid};
 }

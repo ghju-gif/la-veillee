@@ -73,7 +73,7 @@ function tick(S,now){
  if(S.phase!=='play')return false;
  const p=step(S),el=now-d.at,skip=d.skip;
  const to=(st,cd)=>{S.st=st;d.at=now;d.all=0;d.sp=0;d.skip=0;S.cd=cd&&S.auto?{n:((S.cd&&S.cd.n)||0)+1,s:cd}:null;return true};
- const next=()=>{d.skip=0;S.i++;enter(S);d.at=now;d.all=0;d.sp=0;return true};
+ const next=()=>{d.skip=0;S.i++;enter(S);d.at=now;d.all=0;d.sp=0;d.rd=0;return true};
  const read=()=>{if(skip)return true;if(!S.auto)return false;const L=(S.say.t||'').length;if(S.spoken===S.say.n){if(!d.sp)d.sp=now;return now-d.sp>1500}return el>(S.vox?L*130+9000:L*68+3200)};
  const all=(n,ms)=>{if(n>=S.order.length){if(!d.all)d.all=now;return now-d.all>ms}d.all=0;return false};
  if(p.iff&&!p.iff(S))return next();
@@ -85,7 +85,11 @@ function tick(S,now){
   if(!S.st){if(p.ch>1&&p.ch<6)S.time+=20;find(S,p.c);if(p.fx==='fuite')S.flags.fuite=1;
    say(S,p.t==='title'?p.x+'. '+p.s:p.t==='card'?`Chapitre ${p.ch}. ${CH[p.ch]}. Votre objectif : ${p.o}`:p.t==='recap'?'Faisons le point. '+p.k.join(' ')+' '+p.q:p.t==='verdict'?`Le groupe accuse ${SUS[S.accuse].n}.`:p.t==='proofs'?PROOFS.map(x=>x[1]).join(' '):text(),p.w);return to(1)}
   return el>(p.t==='say'?1500:4500)&&read()||skip?next():false;
- case'sus':if(!S.st){const s=SUS[SK[S.sub]];say(S,`${s.n}. ${s.r}. ${s.d}`);return to(1)}if(read()){if(++S.sub>=SK.length)return next();return to(0)}return false;
+ case'sus':if(!S.st){const s=SUS[SK[S.sub]];say(S,`${s.n}. ${s.r}. ${s.d}`);return to(1)}if(read()){if(++S.sub>=SK.length)return next();S.ok={};return to(0)}if(all(S.order.filter(i=>S.ok[i]).length,500)){d.skip=1}return false;
+ case'intro':case'secret':if(!S.st){find(S,p.c);const L=p.eq?S.order.map(i=>S.players[i].name+', '+TALENTS[S.players[i].talent].n+'.'):(p.c3||[]).map(c=>c[0]+' : '+c[1]);say(S,p.t==='secret'?p.x:p.h+'. '+p.x+' '+L.join(' '));return to(1)}
+  {const k=S.order.filter(i=>S.ok[i]).length;if(skip||all(k,700))return next();if(!S.auto)return false;
+   if(p.t==='secret')return el>90000?next():false;
+   if(read()&&!d.rd)d.rd=now;if(d.rd&&now-d.rd>25000){d.rd=0;return next()}return false}
  case'talk':if(!S.st){say(S,p.x);return to(1,p.s)}if(skip||all(S.order.filter(i=>S.ok[i]).length,800)||(S.auto&&el>p.s*1000))return next();return false;
  case'skill':
   if(!S.st){say(S,`${p.l}. ${p.g}`);return to(1,75)}
@@ -114,11 +118,11 @@ function tick(S,now){
  return false}
 function decide(S,w,to,next){
  const p=step(S);w=String(w);const o=options(S).find(x=>x.k===w);if(!o)return false;
- if(p.t!=='comp')S.order.forEach(i=>{if(S.votes[i]!=null&&S.votes[i]!==w)S.players[i].minor++});
+ if(p.t!=='comp'&&!p.intro)S.order.forEach(i=>{if(S.votes[i]!=null&&S.votes[i]!==w)S.players[i].minor++});
  if(p.t==='pick'){S.itw={s:w,left:4};S.time+=20;return next()}
  if(p.t==='itw'){const q=ITW[S.itw.s][+w];(S.asked[S.itw.s]=S.asked[S.itw.s]||[]).push(+w);S.itw.left--;S.log={i:+w,q:q.q,a:q.a};S.fresh=[];if(q.c)find(S,[q.c]);say(S,q.a,SUS[S.itw.s].n);return to(2)}
  if(p.t==='comp'){const c=S.order.find(i=>S.players[i].role==='complice');S.unmask=w===c;S.res={l:S.players[w].name,t:S.unmask?`Démasqué ! ${S.players[w].name} travaillait pour le tueur. Son bulletin ne comptera pas.`:`${S.players[w].name} jure son innocence. Le vrai complice sourit, quelque part à cette table, et son bulletin comptera double.`};say(S,S.res.t);return to(2)}
- const x=p.opts[+w];x.fx&&x.fx(S);find(S,x.c);if(x.go==='plus')S.flags.plus=1;S.res={l:x.l,t:x.r};if(!x.r)return next();say(S,x.r);return to(2)}
+ const x=p.opts[+w];x.fx&&x.fx(S);find(S,x.c);if(x.go==='plus')S.flags.plus=1;S.res={l:x.l,t:x.r};if(x.to){if(x.to==='secret')S.flags.court=1;S.i=lab(x.to)-1}if(!x.r)return next();say(S,x.r);return to(2)}
 function score(S){
  const L=[['Coupable identifié',S.juste?35:0,35],['Mobile compris',S.mobile===0?15:0,15],['Séraphine arrêtée au duel',S.duel>=2?15:0,15],['Hector sauvé',S.flags.brume?10:0,10],['Liste des familles protégée',S.flags.arrete?10:0,10],['Rapidité',Math.max(0,Math.min(15,Math.round((360-(S.tAcc??360))/4))),15]];
  return {L,t:L.reduce((a,x)=>a+x[1],0)}}

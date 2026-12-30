@@ -18,6 +18,19 @@ SCENES.unshift({id:'tuto',title:'L\'entraînement',place:'Pour apprendre, sans d
   {k:'fight',id:'t_combat',label:'Combat d\'essai',foes:[['mannequin',0.5]],
    win:{t:'Les mannequins sont en miettes. Vous savez attaquer, vous protéger et vous entraider. Tout est remis à neuf : la vraie nuit commence.',fx:{}}}],
  next:['planque']});
+SCENES.unshift({id:'intro',title:'Avant de commencer',place:'Présentation',bg:'maison',min:5,
+ brief:'La présentation complète : le monde, le village, l\'équipe, les personnages, le but et les règles. Affichez les pages une à une. Elles apparaissent aussi sur les téléphones.',
+ read:[
+  ['','Nous sommes en 1979. La magie existe, cachée aux gens ordinaires, et depuis neuf ans une guerre secrète déchire les sorciers.',[['Voldemort','Un mage noir qui veut prendre le pouvoir. On n\'ose pas dire son nom.'],['Les Mangemorts','Ses partisans, masqués et sans pitié.'],['L\'Ordre du Phénix','Un petit groupe qui leur résiste en secret. Vous en faites partie.']]],
+  ['','Il y a trois nuits, une cloche a sonné dans un village qui n\'en a jamais eu. Depuis, des habitants disparaissent.',[['Hollowmere','Un village isolé du nord de l\'Angleterre, au bord d\'un lac gelé.'],['La cloche','À chaque coup, quelqu\'un disparaît. Ses proches l\'oublient.'],['Le treizième coup','Personne ne sait ce qu\'il provoquera. Il ne doit pas sonner.']]],
+  ['','Vous êtes de jeunes recrues de l\'Ordre, sorties de Poudlard depuis peu. Personne d\'autre n\'est disponible. Voici l\'équipe envoyée là-bas : présentez-vous à voix haute.','eq'],
+  ['','Vous croiserez des visages connus. Tous ne sont pas dans votre camp.',[['Albus Dumbledore','Il dirige l\'Ordre et vous confie la mission.'],['Alastor Maugrey','Auror. Il vous entraîne, sans douceur.'],['Lily, Sirius, Remus, Peter','Vos camarades de l\'Ordre.'],['Regulus Black','Le petit frère de Sirius. Il a rejoint l\'ennemi.'],['Severus Rogue','Un Mangemort. Il a connu Lily autrefois.'],['Bellatrix Lestrange','La plus dangereuse des Mangemorts.']]],
+  ['','Votre but : trouver la cloche et la faire taire avant le treizième coup. En bas de la télé, treize bougies comptent les coups.',[['Le glas avance','À chaque nouvelle scène, et après certains échecs.'],['Le glas recule','Grâce à certaines réussites.'],['C\'est perdu','Si la treizième bougie s\'éteint, ou si vous mourez tous.']]],
+  ['','Le voyage se fait en six étapes. L\'objectif de chacune reste affiché en haut de la télé.',[['1. Londres','Recevoir la mission.'],['2. Le village','Comprendre ce qui s\'y passe.'],['3. L\'auberge ou le cimetière','Vous choisirez.'],['4. Le lac','Premier combat.'],['5. Le bois et la crypte','Trouver la femme de la cloche.'],['6. Le clocher','Combat final.']]],
+  ['','Vous jouez avec votre téléphone. La télé raconte, et le téléphone vous dit quand agir.',[['Épreuves','Un dé, plus votre bonus. La moitié des participants doit réussir.'],['Votes','La majorité décide de la suite.'],['Combats','Chacun choisit un sort, puis les ennemis ripostent.'],['Points de vie','À zéro, vous mourez. Votre fantôme peut encore aider.']]]],
+ acts:[],next:['tuto','planque']});
+const OBJ={intro:'Découvrir l\'histoire et les règles.',tuto:'Apprendre à jouer, sans danger.',planque:'Écouter la mission et choisir une aide avant de partir.',village:'Comprendre où sont passés les habitants, puis choisir une piste.',auberge:'Aider l\'aubergiste et trouver un passage vers la cloche.',cimetiere:'Effacer vos noms des tombes et trouver un passage vers la cloche.',lac:'Survivre aux noyés pour atteindre le clocher.',bois:'Décider si l\'on peut faire confiance à Regulus Black.',crypte:'Libérer la femme qui a fondu la cloche et décider du sort du registre.',clocher:'Vaincre Bellatrix et faire taire la cloche.'};
+const FAIT={planque:'L\'Ordre vous a envoyés à Hollowmere. La cloche se nourrit de noms.',village:'Le village est vide. Les habitants ont marché vers le lac.',auberge:'À l\'auberge, des villageois sans visage attendaient, assis à table.',cimetiere:'Au cimetière, vos propres noms étaient gravés sur les tombes.',lac:'Les noyés du lac se sont levés, et vous les avez affrontés.',bois:'Regulus Black vous a appris que l\'ennemi vous attendait : quelqu\'un a parlé.',crypte:'Elspeth Marrow a fondu la cloche pour entendre son fils mort. Le registre contient tous les noms.'};
 /* g : objectif, w : ce qu'on gagne */
 const GOALS={
  t_calme:{g:'Apprendre à lancer le dé, sans aucun risque.',w:'Vous avez compris la règle principale du jeu.'},
@@ -68,7 +81,7 @@ const helpHtml=gm=>(gm?[HELPGM,...HELP]:HELP).map(([t,h],i)=>`<details ${i<3?'op
 const _go=goScene;
 goScene=function(S,id){
  if(S.scene==='tuto'&&id!=='tuto'){S.order.forEach(i=>{const p=S.players[i];p.hp=p.max;p.dead=false;p.itemUsed=false;p.kills=0;p.luck=2+(p.core==='phenix'?1:0);delete p.diedAt});S.doom=0;S.flags={};S.done={};S.nextEnd=null;S.startAt=Date.now()}
- _go(S,id);if(S.voice||S.auto)say(S,(sceneOf(id).place+'. '+sceneOf(id).title+'.'))};
+ (S.path=S.path||[]).includes(id)||S.path.push(id);_go(S,id);if(S.voice||S.auto)say(S,(sceneOf(id).place+'. '+sceneOf(id).title+'.'))};
 function say(S,t,w){S.say={n:((S.say&&S.say.n)||0)+1,t:t||'',w:w||''}}
 const stepMs=ev=>Math.max(850,Math.min(1900,30000/ev.length));
 const replayMs=ev=>ev.reduce((s,e)=>s+(e.c==='death'?2600:stepMs(ev)),0)+900;
@@ -79,15 +92,15 @@ function director(S,now){ // renvoie true si l'état a changé
  const el=now-d.at,go=(s,ms)=>{d.s=s;d.at=now;d.skip=0;S.cd=ms?{n:((S.cd&&S.cd.n)||0)+1,s:Math.round(ms/1000)}:null;return true};
  const read=()=>{const L=(S.say&&S.say.t||'').length;if(d.skip)return true;if(S.say&&S.spoken===S.say.n)return d.spokeAt?now-d.spokeAt>1800:(d.spokeAt=now,false);return el>(S.vox?L*130+9000:L*72+3500)};
  const next=()=>{d.i++;d.spokeAt=0;return go(0)};
- if(S.phase==='lobby'){const n=S.order.length;if(n>=2&&S.order.every(i=>S.ready&&S.ready[i])){if(!d.s)return go(1,6000);if(el>6000){d.i=0;go(0);goScene(S,'tuto');return true}}else if(d.s)return go(0);return false}
+ if(S.phase==='lobby'){const n=S.order.length;if(n>=2&&S.order.every(i=>S.ready&&S.ready[i])){if(!d.s)return go(1,6000);if(el>6000){d.i=0;go(0);goScene(S,'intro');return true}}else if(d.s)return go(0);return false}
  if(S.phase==='end'){const pg=endPages(S);if(d.s===0){d.spokeAt=0;if(d.i===0){say(S,ENDINGS[S.end].title);return go(1)}if(d.i>pg.length)return false;S.tv={n:S.tv.n+1,end:d.i};if(pg[d.i-1]!=='*')say(S,pg[d.i-1]);return go(1)}
   if(d.i<=pg.length&&pg[d.i-1]!=='*'&&read())return next();return false}
- const sc=sceneOf(S.scene),st=['title',...sc.read.map((_,i)=>'r'+i),...(sc.names?['names']:[]),...(['tuto','planque','clocher'].includes(sc.id)?[]:['twist']),...sc.acts.map(a=>'a:'+a.id),'next'];
+ const sc=sceneOf(S.scene),st=['title',...sc.read.map((_,i)=>'r'+i),...(sc.names?['names']:[]),...(['intro','tuto','planque','clocher'].includes(sc.id)?[]:['twist']),...sc.acts.map(a=>'a:'+a.id),'next'];
  const end=x=>{d.i=0;go(0);finish(S,x);return true};
- const stop=()=>sc.id==='tuto'?null:!living(S).length?'morts':S.doom>=13&&!S.flags.victoire?'treize':null;
+ const stop=()=>sc.id==='tuto'||sc.id==='intro'?null:!living(S).length?'morts':S.doom>=13&&!S.flags.victoire?'treize':null;
  const k=st[d.i];
  if(k==='title'){if(!d.s){d.spokeAt=0;return go(1)}return el>4000&&read()||d.skip?next():false}
- if(k[0]==='r'&&k!=='next'){const r=sc.read[+k.slice(1)];if(!d.s){show(S,r[1],r[0]);say(S,r[1],r[0]);S.reads[S.scene+k.slice(1)]=1;d.spokeAt=0;return go(1)}return read()?next():false}
+ if(k[0]==='r'&&k!=='next'){const r=sc.read[+k.slice(1)];if(!d.s){show(S,r[1],r[0],{c3:r[2]});say(S,r[1]+(r[2]==='eq'?' '+S.order.map(i=>S.players[i].name).join('. ')+'.':(r[2]||[]).map(c=>' '+c[0]+' : '+c[1]).join('')),r[0]);S.reads[S.scene+k.slice(1)]=1;d.spokeAt=0;return go(1)}return read()?next():false}
  if(k==='names'){if(!d.s){show(S,'','',{names:sc.names});say(S,sc.names==='stele'?'Ce sont vos noms.':'Ce sont vos noms qui s\'écrivent.');return go(1)}return el>6000+S.order.length*900||d.skip?next():false}
  if(k==='twist'){if(!d.s){if(Math.random()>.35||stop())return next();const used=S.used||(S.used={}),L=TWISTS.filter((_,i)=>!used[i]);if(!L.length)return next();const t=pick(L);used[TWISTS.indexOf(t)]=1;applyFx(S,t.fx);show(S,t.t);say(S,t.t);d.spokeAt=0;return go(1)}return read()?next():false}
  if(k==='next'){const x=stop()||S.nextEnd;if(x)return end(x);const n=S.goto||sc.next[0];S.goto=null;if(!n)return end('brisee');d.i=0;go(0);goScene(S,n);return true}
