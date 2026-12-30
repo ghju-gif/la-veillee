@@ -1,0 +1,3 @@
+const {Aedes}=require('aedes');const http=require('http'),{WebSocketServer,createWebSocketStream}=require('ws'),fs=require('fs');
+const T={html:'text/html',js:'text/javascript',png:'image/png',jpg:'image/jpeg',webmanifest:'application/manifest+json'};
+(async()=>{const a=await Aedes.createBroker();const s=http.createServer();new WebSocketServer({server:s}).on('connection',(w,r)=>a.handle(createWebSocketStream(w),r));s.listen(9001);http.createServer((q,r)=>{let p=q.url.split('?')[0].slice(1)||'index.html';if(!/^[\w.-]+$/.test(p)||!fs.existsSync('site/'+p)){r.statusCode=404;return r.end()}r.setHeader('content-type',T[p.split('.').pop()]);r.end(fs.readFileSync('site/'+p))}).listen(9000);console.log('ok')})();

@@ -1,0 +1,26 @@
+{
+  "name": "glas",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/alegreya": "^6.0.1",
+    "@fontsource/alegreya-sans": "^6.0.1",
+    "@fontsource/bodoni-moda": "^6.0.1",
+    "@fontsource/courier-prime": "^6.0.0",
+    "@fontsource/grenze-gotisch": "^6.0.1",
+    "aedes": "^2.2.1",
+    "aedes-server-factory": "^0.2.1",
+    "mqtt": "^5.18.1",
+    "playwright": "^1.66.1",
+    "qrcode-generator": "^2.0.4",
+    "tweetnacl": "^1.0.3",
+    "ws": "^8.23.4"
+  }
+}
